@@ -4,7 +4,7 @@
 		<TargetFrameworks>netstandard2.0;net6.0</TargetFrameworks>
 		<!--<TargetFramework>net6.0</TargetFramework>-->
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-		<Version>1.0.2</Version>
+		<Version>1.0.3</Version>
 		<Description>Provides a circular buffer Stream implementation built on Pipelines for high performance. The behavior is similar to MemoryStream, except memory is released (and reused) once its read from the Stream.</Description>
 		<PackageProjectUrl>https://github.com/tedd/Tedd.CircularBufferStream</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/tedd/Tedd.CircularBufferStream.git</RepositoryUrl>
@@ -13,7 +13,7 @@
 		<Company>Tedd Hansen</Company>
 		<RepositoryType>git</RepositoryType>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+		<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<Copyright>Tedd Hansen</Copyright>
 		<EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>

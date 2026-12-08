@@ -1,0 +1,78 @@
+name: Build, test and publish NuGet
+
+on:
+  push:
+    branches: [main, deploy]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            6.0.x
+            10.0.x
+      - name: Test
+        run: dotnet test src/Tedd.CircularBufferStream.Test/Tedd.CircularBufferStream.Test.csproj --configuration Release
+      - name: Pack
+        run: dotnet pack src/Tedd.CircularBufferStream/Tedd.CircularBufferStream.csproj -c Release -o artifacts/packages -p:GeneratePackageOnBuild=false -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/packages/*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/deploy'
+    needs: build-test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/packages
+      - name: Log in to NuGet.org with OIDC
+        id: nuget_login
+        uses: NuGet/login@v1
+        with:
+          user: tedd
+      - name: Publish and tag
+        shell: pwsh
+        env:
+          NUGET_KEY: ${{ steps.nuget_login.outputs.NUGET_API_KEY }}
+        run: |
+          $packages = @(Get-ChildItem -LiteralPath artifacts/packages -Filter '*.nupkg')
+          if ($packages.Count -ne 1) { throw 'Expected exactly one NuGet package.' }
+          $package = $packages[0]
+          dotnet nuget push $package.FullName --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_KEY --skip-duplicate
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet publication failed.' }
+          $version = $package.BaseName.Substring('Tedd.CircularBufferStream.'.Length)
+          $tag = "v$version"
+          if (-not (git tag --list $tag)) {
+            git tag $tag
+            if ($LASTEXITCODE -ne 0) { throw "Tag creation failed." }
+            git push origin $tag
+            if ($LASTEXITCODE -ne 0) { throw "Tag push failed." }
+          }
